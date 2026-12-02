@@ -1,53 +1,16 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-// Keep DB and Auth checks to protect the page
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_auth();
+declare(strict_types=1);
+require_once __DIR__ . '/../includes/lab_shell.php';
+
+lab_shell_start(
+    'kinematics',
+    'Kinematic Motion & Graphs - Physics Simulations Lab',
+    'Grade 10 Ch.2',
+    'Kinematics & Motion Graphs',
+    ''
+);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kinematic Motion & Graphs - Physics Simulations Lab</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fonts matching your UI -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <style>
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            background-color: #F8F9FA; 
-        }
-        .font-mono { 
-            font-family: 'JetBrains Mono', monospace; 
-        }
-        input[type=range] {
-            accent-color: #4f46e5;
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col text-slate-800">
-    
-    <!-- Top Navigation -->
-    <nav class="bg-white">
-        <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="/" class="text-indigo-600 font-black text-xl tracking-tight">Physics Simulations Lab</a>
-            <div class="flex items-center gap-4">
-                <span class="bg-indigo-50 text-indigo-600 border border-indigo-100 font-bold text-[10px] px-2 py-1 rounded-md uppercase tracking-wide">Grade 10 Ch.2</span>
-                <a href="/lab" class="text-indigo-600 font-semibold text-sm hover:text-indigo-800 transition-colors">&larr; All Labs</a>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Main Content Area -->
-    <main class="flex-grow w-full max-w-[1100px] mx-auto px-6 py-8">
-        <h1 class="text-[22px] font-bold text-slate-900 tracking-tight mb-8">Kinematics & Motion Graphs</h1>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             
             <!-- Left Column: Canvas & Buttons -->
             <div class="lg:col-span-2 bg-white p-8 rounded-[24px] shadow-sm flex flex-col items-center">
@@ -112,8 +75,5 @@ require_auth();
 
             </div>
         </div>
-    </main>
-    
-    <script src="/js/kinematics.js"></script>
-</body>
-</html>
+<?php
+lab_shell_end('/js/kinematics.js');

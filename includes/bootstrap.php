@@ -1,0 +1,100 @@
+<?php
+declare(strict_types=1);
+
+if (defined('BURMALAB_BOOTSTRAPPED')) {
+    return;
+}
+define('BURMALAB_BOOTSTRAPPED', true);
+
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['SERVER_PORT'] ?? null) == 443);
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_name('BURMALAB_SESSID');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'domain'   => '',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+// Idle session expiration (2 hours)
+if (!empty($_SESSION['user_id'])) {
+    $now = time();
+    if (isset($_SESSION['last_activity']) && ($now - (int)$_SESSION['last_activity']) > 7200) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    } else {
+        $_SESSION['last_activity'] = $now;
+    }
+}
+
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+    if ($isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+function e(string|int|float|null $value): string
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function user_preferences(): array
+{
+    $defaults = [
+        'fps_target'      => '60',
+        'vector_color'    => 'indigo',
+        'telemetry_theme' => 'dark',
+        'show_grid'       => true,
+        'reduced_motion'  => false,
+    ];
+
+    if (!empty($_COOKIE['burmalab_prefs'])) {
+        $decoded = json_decode((string)$_COOKIE['burmalab_prefs'], true);
+        if (is_array($decoded)) {
+            $defaults = array_merge($defaults, array_intersect_key($decoded, $defaults));
+        }
+    }
+
+    if (!empty($_SESSION['user_prefs']) && is_array($_SESSION['user_prefs'])) {
+        $defaults = array_merge($defaults, array_intersect_key($_SESSION['user_prefs'], $defaults));
+    }
+
+    return $defaults;
+}
+
+function save_user_preferences(array $prefs): array
+{
+    $clean = [
+        'fps_target'      => in_array($prefs['fps_target'] ?? '60', ['60', '30'], true) ? $prefs['fps_target'] : '60',
+        'vector_color'    => in_array($prefs['vector_color'] ?? 'indigo', ['indigo', 'emerald', 'amber'], true) ? $prefs['vector_color'] : 'indigo',
+        'telemetry_theme' => in_array($prefs['telemetry_theme'] ?? 'dark', ['dark', 'light'], true) ? $prefs['telemetry_theme'] : 'dark',
+        'show_grid'       => !empty($prefs['show_grid']),
+        'reduced_motion'  => !empty($prefs['reduced_motion']),
+    ];
+
+    $_SESSION['user_prefs'] = $clean;
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    if (!headers_sent()) {
+        setcookie('burmalab_prefs', json_encode($clean), [
+            'expires'  => time() + 86400 * 180,
+            'path'     => '/',
+            'secure'   => $isHttps,
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+    }
+    return $clean;
+}

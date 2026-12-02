@@ -1,135 +1,95 @@
-/* Shared premium shell for Matter.js lab simulations */
-body.lab-page {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+/* BurmaLab Responsive & Accessible Stylesheet */
+:root {
+    --bl-accent: #4f46e5;
+    --bl-accent-hover: #4338ca;
+}
+
+body.accent-emerald {
+    --bl-accent: #059669;
+    --bl-accent-hover: #047857;
+}
+
+body.accent-amber {
+    --bl-accent: #d97706;
+    --bl-accent-hover: #b45309;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background: #F6F6FF;
     color: #1e293b;
     min-height: 100vh;
+    overflow-x: hidden;
 }
 
-.lab-nav {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 1rem 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid rgba(206, 181, 239, 0.4);
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    position: sticky;
-    top: 0;
-    z-index: 40;
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
 }
 
-.lab-nav a.brand {
-    font-weight: 800;
-    font-size: 1.25rem;
-    background: linear-gradient(to right, #4f46e5, #7c3aed);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    text-decoration: none;
+code, kbd, samp, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 
-.lab-nav a.back {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #4f46e5;
-    text-decoration: none;
-}
-
-.lab-nav a.back:hover { text-decoration: underline; }
-
-.lab-shell {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 1.5rem;
-}
-
-.lab-title {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #0f172a;
-}
-
-.lab-badge {
-    font-size: 0.65rem;
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 700;
-    color: #4f46e5;
-    background: #eef2ff;
-    border: 1px solid #e0e7ff;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.5rem;
-}
-
-.lab-card {
-    background: #fff;
-    border: 1px solid rgba(206, 181, 239, 0.4);
-    border-radius: 1.75rem;
-    padding: 1.25rem;
-    box-shadow: 0 4px 24px rgba(99, 102, 241, 0.08);
-}
-
-.lab-telemetry {
-    background: #0f172a;
-    color: #fff;
-    border-radius: 1.25rem;
-    padding: 1rem;
-}
-
-.lab-telemetry h2 {
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #94a3b8;
-    margin-bottom: 0.75rem;
-}
-
-.lab-telemetry .stat-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.875rem;
-    font-family: 'JetBrains Mono', monospace;
-    margin-bottom: 0.5rem;
-}
-
-.lab-telemetry .stat-val { color: #34d399; font-weight: 700; }
-
-.lab-controls label { font-size: 0.875rem; }
-
-.lab-btn-primary {
-    padding: 0.625rem 1.25rem;
-    background: #4f46e5;
-    color: #fff;
-    font-weight: 600;
-    border: none;
-    border-radius: 0.75rem;
+/* Mobile-friendly touch range sliders */
+input[type="range"] {
+    accent-color: var(--bl-accent);
+    min-height: 36px;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+    touch-action: pan-y;
 }
 
-.lab-btn-primary:hover { background: #4338ca; }
-
-.lab-btn-secondary {
-    padding: 0.625rem 1.25rem;
-    background: #e2e8f0;
-    color: #334155;
-    font-weight: 600;
-    border: none;
-    border-radius: 0.75rem;
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--bl-accent);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
     cursor: pointer;
 }
 
-.lab-btn-secondary:hover { background: #cbd5e1; }
-
-.lab-canvas-wrap canvas,
-.lab-canvas-wrap #canvas-container {
-    border: 1px solid #e2e8f0;
-    border-radius: 0.75rem;
-    background: #fff;
+input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--bl-accent);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    cursor: pointer;
 }
 
-input[type="range"].lab-range { accent-color: #4f46e5; width: 100%; cursor: pointer; }
+/* Responsive canvas safety */
+#simCanvas {
+    max-width: 100%;
+    height: auto !important;
+}
+
+/* Light Telemetry Theme Override (when enabled in Settings) */
+.telemetry-light .text-slate-300 {
+    color: #475569 !important;
+}
+.telemetry-light .text-slate-400 {
+    color: #64748b !important;
+}
+.telemetry-light .border-slate-700\/50 {
+    border-color: #e2e8f0 !important;
+}
+
+/* Mobile action buttons wrap cleanly on narrow phones */
+@media (max-width: 480px) {
+    main button {
+        min-height: 44px;
+    }
+}

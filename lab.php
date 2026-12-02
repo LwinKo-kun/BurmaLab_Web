@@ -1,7 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once 'includes/db.php';
 require_once 'includes/auth.php';
 require_auth();

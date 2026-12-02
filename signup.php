@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once 'includes/auth.php';
 require_once 'includes/db.php';
+require_once 'includes/csrf.php';
 
 if (is_authenticated()) {
     header('Location: /home');
@@ -12,6 +13,7 @@ if (is_authenticated()) {
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_require();
     $username = trim($_POST['username'] ?? '');
     $email = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
@@ -87,6 +89,7 @@ include 'includes/head.php';
     <?php endif; ?>
 
     <form method="POST" class="space-y-4 sm:space-y-5 relative z-10" autocomplete="on">
+        <?php echo csrf_field(); ?>
         <div>
             <label for="username" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">Username</label>
             <input type="text" id="username" name="username" required autocomplete="username" placeholder="PhysicsExplorer" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" class="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-slate-800 text-base sm:text-sm transition-all">

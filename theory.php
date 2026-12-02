@@ -100,7 +100,7 @@ async function markChapterRead(chapterId, btn) {
         // Clean URL to route through index.php
         const res = await fetch('/api/progress', { 
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (window.BURMALAB_CONFIG && window.BURMALAB_CONFIG.csrfToken) || '' },
             body: JSON.stringify({ item_type: 'chapter', item_identifier: chapterId })
         });
         

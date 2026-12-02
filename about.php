@@ -1,14 +1,13 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/curriculum.php';
 $pageTitle = 'About - Physics Simulations Lab';
 $htmlClass = 'scroll-smooth';
 $bodyClass = 'bg-[#F6F6FF] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col justify-between overflow-x-hidden';
 include 'includes/head.php';
 ?>
 
-<div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-gradient-to-br from-indigo-300/30 via-violet-300/20 to-transparent rounded-full blur-[160px] pointer-events-none -z-10"></div>
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1200px] h-[600px] bg-gradient-to-br from-indigo-300/30 via-violet-300/20 to-transparent rounded-full blur-[160px] pointer-events-none -z-10"></div>
 
 <?php include 'includes/nav.php'; ?>
 
@@ -36,7 +35,7 @@ include 'includes/head.php';
                         <p class="text-xs text-slate-500">Free for all Myanmar students.</p>
                     </div>
                     <div class="space-y-1 border-l-2 border-indigo-600 pl-4">
-                        <p class="text-2xl font-black text-slate-900">7 Labs</p>
+                        <p class="text-2xl font-black text-slate-900"><?php echo count($activeLabs); ?> Labs</p>
                         <p class="text-xs text-slate-500">Matter.js-powered simulations.</p>
                     </div>
                 </div>

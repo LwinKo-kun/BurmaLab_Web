@@ -1,39 +1,16 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_auth();
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hooke's Law Comparison - Physics Simulations Lab</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F8F9FA; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
-        input[type=range] { accent-color: #4f46e5; }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col text-slate-800">
-    <nav class="bg-white border-b border-slate-100">
-        <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="/" class="text-indigo-600 font-black text-xl tracking-tight">Physics Simulations Lab</a>
-            <div class="flex items-center gap-4">
-                <span class="bg-indigo-50 text-indigo-600 border border-indigo-100 font-bold text-[10px] px-2.5 py-1 rounded-md uppercase tracking-wide">Grade 11 Ch.4</span>
-                <a href="/lab" class="text-indigo-600 font-semibold text-sm hover:text-indigo-800">&larr; All Labs</a>
-            </div>
-        </div>
-    </nav>
+declare(strict_types=1);
+require_once __DIR__ . '/../includes/lab_shell.php';
 
-    <main class="flex-grow w-full max-w-[1100px] mx-auto px-6 py-8">
-        <h1 class="text-[24px] font-extrabold text-slate-900 tracking-tight mb-2">Hooke's Law: Spring & Mass Comparison</h1>
-        <p class="text-sm text-slate-500 mb-8">Compare two independent spring systems side-by-side with different stiffness and loads.</p>
-        
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+lab_shell_start(
+    'springs',
+    "Hooke's Law Comparison - Physics Simulations Lab",
+    'Grade 11 Ch.4',
+    "Hooke's Law: Spring & Mass Comparison",
+    'Compare two independent spring systems side-by-side with different stiffness and loads.'
+);
+?>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <!-- Canvas Simulation Area -->
             <div class="lg:col-span-2 bg-white p-6 sm:p-8 rounded-[24px] shadow-sm border border-slate-100 flex flex-col items-center">
                 <canvas id="simCanvas" width="700" height="420" class="w-full h-auto rounded-xl bg-slate-50 border border-slate-200 shadow-sm"></canvas>
@@ -97,7 +74,5 @@ require_auth();
                 </div>
             </div>
         </div>
-    </main>
-    <script src="/js/springs.js"></script>
-</body>
-</html>
+<?php
+lab_shell_end('/js/springs.js');
