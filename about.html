@@ -2,50 +2,19 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>About - Physics Simulations Lab</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!--
-    <?php
-    /*
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-    $pageTitle = 'About - Physics Simulations Lab';
-    $htmlClass = 'scroll-smooth';
-    $bodyClass = 'bg-[#F6F6FF] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col justify-between overflow-x-hidden';
-    include 'includes/head.php';
-    */
-    ?>
-    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/lab.css">
 </head>
 <body class="bg-[#F6F6FF] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col justify-between overflow-x-hidden">
+    <div id="app-header"></div>
 
-    <!-- Decorative Top Background Glow -->
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-gradient-to-br from-indigo-300/30 via-violet-300/20 to-transparent rounded-full blur-[160px] pointer-events-none -z-10"></div>
-
-    <!-- Navigation Header -->
-    <header class="w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between relative z-20">
-        <a href="index.html" class="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shadow-md shadow-indigo-200">⚛</span>
-            <span>BurmaLab</span>
-        </a>
-        <nav class="flex items-center space-x-6 text-sm font-semibold text-slate-600">
-            <a href="index.html" class="hover:text-indigo-600 transition-colors">Home</a>
-            <a href="home.html" class="hover:text-indigo-600 transition-colors">Dashboard</a>
-            <a href="lab.html" class="hover:text-indigo-600 transition-colors">Labs</a>
-            <a href="theory.html" class="hover:text-indigo-600 transition-colors">Theory</a>
-            <a href="about.html" class="text-indigo-600 font-bold">About</a>
-        </nav>
-    </header>
-
-    <!--
-    <?php include 'includes/nav.php'; ?>
-    -->
-
-    <main class="w-full flex-grow space-y-32 pb-24">
+<main class="w-full flex-grow space-y-32 pb-24">
 
         <!-- Mission Statement -->
         <section class="w-full max-w-5xl mx-auto px-6 pt-16 text-center space-y-6">
@@ -110,15 +79,9 @@
     </main>
 
     <!-- Footer -->
-    <footer class="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur py-8">
-        <div class="max-w-7xl mx-auto px-6 text-center text-sm text-slate-400">
-            <p>&copy; 2026 Physics Simulations Lab. Built for Myanmar students.</p>
-        </div>
-    </footer>
 
-    <!--
-    <?php include 'includes/footer.php'; ?>
-    -->
+    <div id="app-footer"></div>
+    <script src="js/burmalab-demo.js"></script>
 
 </body>
 </html>

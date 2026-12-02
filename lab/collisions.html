@@ -1,43 +1,27 @@
-<!--
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/auth.php';
-require_auth();
-?>
--->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Momentum & Collisions - Physics Simulations Lab</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F8F9FA; }
-        .font-mono { font-family: 'JetBrains Mono', monospace; }
-        input[type=range] { accent-color: #4f46e5; }
-    </style>
+    <link rel="stylesheet" href="../css/lab.css">
 </head>
-<body class="min-h-screen flex flex-col text-slate-800">
-    
-    <nav class="bg-white">
-        <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
-            <a href="/" class="text-indigo-600 font-black text-xl tracking-tight">Physics Simulations Lab</a>
-            <div class="flex items-center gap-4">
-                <span class="bg-emerald-50 text-emerald-600 border border-emerald-100 font-bold text-[10px] px-2 py-1 rounded-md uppercase tracking-wide">Grade 10 Ch.3</span>
-                <a href="../lab.html" class="text-indigo-600 font-semibold text-sm hover:text-indigo-800 transition-colors">&larr; All Labs</a>
-            </div>
-        </div>
-    </nav>
+<body class="min-h-screen flex flex-col justify-between bg-[#F8F9FA] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white"
+      data-page-type="lab"
+      data-lab-slug="collisions"
+      data-lab-badge="Grade 10 Ch.3"
+      data-lab-title="Momentum & Collisions Lab"
+      data-lab-subtitle="">
+    <div id="app-header"></div>
 
-    <main class="flex-grow w-full max-w-[1100px] mx-auto px-6 py-8">
-        <h1 class="text-[22px] font-bold text-slate-900 tracking-tight mb-8">Momentum & Collisions Lab</h1>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <main class="flex-grow w-full max-w-[1140px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div id="lab-page-header"></div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             
             <div class="lg:col-span-2 bg-white p-8 rounded-[24px] shadow-sm flex flex-col items-center">
                 <canvas id="simCanvas" width="600" height="300" class="w-full max-w-[600px] rounded-xl"></canvas>
@@ -92,6 +76,9 @@ require_auth();
             </div>
         </div>
     </main>
+
+    <div id="app-footer"></div>
+    <script src="../js/burmalab-demo.js"></script>
     <script src="../js/collisions.js"></script>
 </body>
 </html>

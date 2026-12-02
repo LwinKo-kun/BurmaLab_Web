@@ -2,101 +2,19 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Physics Simulations Lab | Interactive Physics Suite for Myanmar</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!--
-    <?php
-    /**
-     * BurmaLab - Front Controller & Router
-     */
-    /*
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-
-    require_once __DIR__ . '/includes/db.php';
-    require_once __DIR__ . '/includes/curriculum.php';
-    require_once __DIR__ . '/includes/progress.php';
-
-    $url = isset($_GET['url']) ? trim(filter_var($_GET['url'], FILTER_SANITIZE_URL), '/') : '';
-    $is_logged_in = isset($_SESSION['user_id']);
-    $url = rtrim($url, '/');
-    $url = preg_replace('/\.php$/', '', $url);
-
-    $publicRoutes = ['', 'index', 'login', 'signup', 'about'];
-    if (!$is_logged_in && !in_array($url, $publicRoutes, true)) {
-        header('Location: /login');
-        exit;
-    }
-
-    if (strpos($url, 'lab/') === 0) {
-        if (!$is_logged_in) {
-            header('Location: /login');
-            exit;
-        }
-        $lab_slug = basename($url);
-        $lab_path = __DIR__ . "/lab/{$lab_slug}.php";
-        if (file_exists($lab_path)) {
-            include $lab_path;
-            exit;
-        }
-    }
-
-    $routes = [
-        'home'         => 'home.php',
-        'lab'          => 'lab.php',
-        'login'        => 'login.php',
-        'signup'       => 'signup.php',
-        'logout'       => 'logout.php',
-        'about'        => 'about.php',
-        'theory'       => 'theory.php',
-        'progress'     => 'progress.php',
-        'settings'     => 'settings.php',
-        'api/progress' => 'api/progress.php'
-    ];
-
-    $labFiles = glob(__DIR__.'/lab/*.php');
-    foreach ($labFiles as $file) {
-        $slug = 'lab/' . basename($file, '.php');
-        $routes[$slug] = 'lab/' . basename($file);
-    }
-
-    if (array_key_exists($url, $routes)) {
-        include __DIR__ . '/' . $routes[$url];
-        exit;
-    }
-
-    $pageTitle = 'Physics Simulations Lab | Interactive Physics Suite for Myanmar';
-    include 'includes/head.php';
-    */
-    ?>
-    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/lab.css">
 </head>
 <body class="bg-[#F6F6FF] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col justify-between overflow-x-hidden">
+    <div id="app-header"></div>
 
-    <!-- Background Glow Accent -->
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[300px] sm:w-[800px] h-[300px] sm:h-[500px] bg-gradient-to-br from-indigo-300/30 via-violet-300/20 to-transparent rounded-full blur-[100px] sm:blur-[140px] pointer-events-none -z-10"></div>
-
-    <!-- Navigation Header -->
-    <header class="w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between relative z-20">
-        <a href="index.html" class="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shadow-md shadow-indigo-200">⚛</span>
-            <span>BurmaLab</span>
-        </a>
-        <nav class="flex items-center space-x-6 text-sm font-semibold text-slate-600">
-            <a href="index.html" class="text-indigo-600 font-bold">Home</a>
-            <a href="lab.html" class="hover:text-indigo-600 transition-colors">Labs</a>
-            <a href="theory.html" class="hover:text-indigo-600 transition-colors">Theory</a>
-            <a href="about.html" class="hover:text-indigo-600 transition-colors">About</a>
-        </nav>
-    </header>
-
-    <!-- <?php include 'includes/nav.php'; ?> -->
-
-    <main class="w-full flex-grow space-y-16 sm:space-y-28 pb-16 sm:pb-28">
+<main class="w-full flex-grow space-y-16 sm:space-y-28 pb-16 sm:pb-28">
 
         <!-- Hero Section -->
         <section class="w-full min-h-[75vh] sm:min-h-[85vh] flex flex-col items-center justify-center text-center px-4 sm:px-10 lg:px-16 pt-8 sm:pt-12 relative">
@@ -271,13 +189,9 @@
     </main>
 
     <!-- Footer -->
-    <footer class="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur py-8">
-        <div class="max-w-7xl mx-auto px-6 text-center text-sm text-slate-400">
-            <p>&copy; 2026 Physics Simulations Lab. Built for Myanmar students.</p>
-        </div>
-    </footer>
 
-    <!-- <?php include 'includes/footer.php'; ?> -->
+    <div id="app-footer"></div>
+    <script src="js/burmalab-demo.js"></script>
 
 </body>
 </html>
