@@ -1,0 +1,42 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: burmalab-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-burmalab}
+      DB_USER: ${DB_USER:-burmalab_user}
+      DB_PASS: ${DB_PASS:-burmalab_secret}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Live-sync code edits during local development (remove in production)
+      - .:/var/www/html
+
+  db:
+    image: mysql:8.4
+    container_name: burmalab-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-burmalab}
+      MYSQL_USER: ${DB_USER:-burmalab_user}
+      MYSQL_PASSWORD: ${DB_PASS:-burmalab_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret}
+    volumes:
+      - burmalab_mysql_data:/var/lib/mysql
+      - ./burmalab.sql:/docker-entrypoint-initdb.d/01-burmalab.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_secret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  burmalab_mysql_data:
