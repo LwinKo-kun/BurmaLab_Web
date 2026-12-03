@@ -1,16 +1,24 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
-require_once 'includes/db.php';
-require_once 'includes/auth.php';
+require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/auth.php';
 require_auth();
-require_once 'includes/curriculum.php';
-require_once 'includes/progress.php';
+require_once __DIR__ . '/includes/curriculum.php';
+require_once __DIR__ . '/includes/progress.php';
 
-$userId = $_SESSION['user_id'] ?? null;
+$userId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
 $pageTitle = 'Interactive Physics Labs - Physics Simulations Lab';
 
-include 'includes/head.php';
-include 'includes/nav.php';
+// Batch-fetch completed labs in one query instead of querying inside the loop
+$completedLabs = [];
+if ($userId) {
+    $stmt = $pdo->prepare("SELECT item_identifier FROM user_progress WHERE user_id = ? AND item_type = 'lab'");
+    $stmt->execute([$userId]);
+    $completedLabs = array_flip($stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+include __DIR__ . '/includes/head.php';
+include __DIR__ . '/includes/nav.php';
 ?>
 
 <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-16 py-8 space-y-8 sm:space-y-12 flex-grow">
@@ -42,20 +50,20 @@ include 'includes/nav.php';
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             <?php foreach ($activeLabs as $lab): ?>
-                <?php 
+                <?php
                     $labSlug = basename($lab['href']);
-                    $isDone = $userId ? is_item_completed($pdo, $userId, 'lab', $labSlug) : false;
+                    $isDone = isset($completedLabs[$labSlug]);
                 ?>
                 <a href="<?php echo htmlspecialchars($lab['href']); ?>" class="bg-white hover:bg-slate-50/80 p-6 sm:p-7 rounded-2xl sm:rounded-[28px] border <?php echo $isDone ? 'border-emerald-300 ring-2 ring-emerald-500/10' : 'border-[#CEB5EF]/40 hover:border-indigo-500'; ?> transition-all duration-300 shadow-sm hover:shadow-xl group flex flex-col justify-between relative overflow-hidden">
                     <div>
                         <div class="flex justify-between items-start mb-4">
-                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 text-xl font-bold shadow-sm group-hover:scale-110 transition-transform"><?php echo $lab['icon']; ?></div>
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 text-xl font-bold shadow-sm group-hover:scale-110 transition-transform"><?php echo htmlspecialchars($lab['icon']); ?></div>
                             <span class="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100"><?php echo htmlspecialchars($lab['badge']); ?></span>
                         </div>
                         <h3 class="text-base font-bold text-slate-900 group-hover:text-indigo-600 mb-2.5 transition-colors"><?php echo htmlspecialchars($lab['title']); ?></h3>
                         <p class="text-xs sm:text-sm text-slate-500 leading-relaxed"><?php echo htmlspecialchars($lab['desc']); ?></p>
                     </div>
-                    
+
                     <div class="mt-6 flex items-center justify-between">
                         <?php if ($isDone): ?>
                             <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
@@ -72,4 +80,4 @@ include 'includes/nav.php';
 
 </div>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

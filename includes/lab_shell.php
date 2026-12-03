@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/progress.php';
@@ -46,7 +47,7 @@ function lab_shell_start(string $slug, string $pageTitle, string $badge, string 
 function lab_shell_end(string $scriptSrc): void
 {
     $enhancerVer = @filemtime(__DIR__ . '/../js/lab-enhancer.js') ?: '1';
-    $cleanPath   = strtok($scriptSrc, '?');
+    $cleanPath   = '/' . ltrim((string)strtok($scriptSrc, '?'), '/');
     $scriptVer   = @filemtime(__DIR__ . '/..' . $cleanPath) ?: '1';
     $sep         = str_contains($scriptSrc, '?') ? '&' : '?';
     ?>
