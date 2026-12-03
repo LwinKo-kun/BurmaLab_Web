@@ -18,6 +18,7 @@ $options = [
 
 if (getenv('DB_SSL') === 'true') {
     $options[PDO::MYSQL_ATTR_SSL_CA] = '/etc/ssl/certs/ca-certificates.crt';
+    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
 }
 
 try {
