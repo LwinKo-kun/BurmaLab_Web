@@ -27,7 +27,7 @@ if (strpos($url, 'lab/') === 0) {
     }
 
     $lab_slug = basename($url);
-    $lab_path = __DIR__ . "/lab/{$lab_slug}.php";
+    $lab_path = __DIR__ . "/labs/{$lab_slug}.php";
 
     if (file_exists($lab_path)) {
         include $lab_path;
@@ -50,10 +50,10 @@ $routes = [
 ];
 
 // Auto route lab simulation files
-$labFiles = glob(__DIR__ . '/lab/*.php');
+$labFiles = glob(__DIR__ . '/labs/*.php');
 foreach ($labFiles as $file) {
     $slug = 'lab/' . basename($file, '.php');
-    $routes[$slug] = 'lab/' . basename($file);
+    $routes[$slug] = 'labs/' . basename($file);
 }
 
 // 3. Delegate to internal page if matched
