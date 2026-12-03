@@ -32,7 +32,7 @@ include __DIR__ . '/includes/nav.php';
             <h1 class="text-2xl sm:text-4xl font-black text-slate-900">Your Physics <span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Progress</span></h1>
             <p class="text-slate-500 text-sm sm:text-base">Track completed simulations (+50 XP) and theory chapters (+20 XP) across Grades 10–12.</p>
         </div>
-        <a href="/lab" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200 transition">Continue Labs &rarr;</a>
+        <a href="/lab/" class="w-full sm:w-auto text-center px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200 transition">Continue Labs &rarr;</a>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

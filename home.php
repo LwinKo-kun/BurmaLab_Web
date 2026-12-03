@@ -41,7 +41,7 @@ include 'includes/nav.php';
             <?php else: ?>
                 <a href="/signup" class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200 transition-all">Create Free Account &rarr;</a>
             <?php endif; ?>
-            <a href="/lab" class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-indigo-200 text-slate-700 font-bold text-sm transition-all">Open Labs &rarr;</a>
+            <a href="/lab/" class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-indigo-200 text-slate-700 font-bold text-sm transition-all">Open Labs &rarr;</a>
         </div>
     </div>
 
@@ -76,7 +76,7 @@ include 'includes/nav.php';
     <section class="space-y-6">
         <div class="flex items-center justify-between border-b border-indigo-100 pb-4">
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Quick Launch — Simulation Modules</h2>
-            <a href="/lab" class="text-xs font-bold text-indigo-600 hover:underline">View all labs &rarr;</a>
+            <a href="/lab/" class="text-xs font-bold text-indigo-600 hover:underline">View all labs &rarr;</a>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <?php foreach (array_slice($activeLabs ?? [], 0, 4) as $lab): ?>

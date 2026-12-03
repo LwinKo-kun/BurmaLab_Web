@@ -37,7 +37,7 @@ else:
         <div class="hidden md:flex items-center gap-6 lg:gap-8 font-semibold text-sm text-slate-600">
             <a href="/home" class="transition hover:text-indigo-600 <?php echo ($current_page === 'home') ? 'text-indigo-600 font-extrabold' : ''; ?>">Home</a>
             <?php if ($is_logged_in): ?>
-                <a href="/lab" class="transition hover:text-indigo-600 <?php echo $is_lab_active ? 'text-indigo-600 font-extrabold' : ''; ?>">Labs</a>
+                <a href="/lab/" class="transition hover:text-indigo-600 <?php echo $is_lab_active ? 'text-indigo-600 font-extrabold' : ''; ?>">Labs</a>
                 <a href="/theory" class="transition hover:text-indigo-600 <?php echo ($current_page === 'theory') ? 'text-indigo-600 font-extrabold' : ''; ?>">Theory</a>
                 <a href="/progress" class="transition hover:text-indigo-600 <?php echo ($current_page === 'progress') ? 'text-indigo-600 font-extrabold' : ''; ?>">Progress</a>
             <?php endif; ?>
@@ -58,7 +58,7 @@ else:
             <?php endif; ?>
         </div>
 
-        <!-- Mobile Hamburger Button (44px+ touch target) -->
+        <!-- Mobile Hamburger Button -->
         <button type="button" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileMenu" aria-label="Toggle Menu"
                 class="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 rounded-xl transition">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,7 +92,7 @@ else:
             <div class="flex flex-col gap-2 font-bold text-slate-700">
                 <a href="/home" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo ($current_page === 'home') ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Home</a>
                 <?php if ($is_logged_in): ?>
-                    <a href="/lab" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo $is_lab_active ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Labs</a>
+                    <a href="/lab/" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo $is_lab_active ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Labs</a>
                     <a href="/theory" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo ($current_page === 'theory') ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Theory</a>
                     <a href="/progress" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo ($current_page === 'progress') ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Progress</a>
                     <a href="/settings" class="px-3.5 py-3 rounded-xl transition hover:bg-indigo-50 hover:text-indigo-600 <?php echo ($current_page === 'settings') ? 'bg-indigo-50 text-indigo-600' : ''; ?>">Settings</a>

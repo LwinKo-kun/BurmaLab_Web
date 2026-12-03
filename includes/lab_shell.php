@@ -21,7 +21,7 @@ function lab_shell_start(string $slug, string $pageTitle, string $badge, string 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
                 <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                    <a href="/lab" class="text-indigo-600 font-semibold text-xs sm:text-sm hover:text-indigo-800 transition-colors">&larr; All Labs</a>
+                    <a href="/lab/" class="text-indigo-600 font-semibold text-xs sm:text-sm hover:text-indigo-800 transition-colors">&larr; All Labs</a>
                     <span class="text-slate-300">•</span>
                     <span class="bg-indigo-50 text-indigo-600 border border-indigo-100 font-bold text-[10px] px-2.5 py-0.5 rounded-md uppercase tracking-wide"><?php echo e($badge); ?></span>
                 </div>

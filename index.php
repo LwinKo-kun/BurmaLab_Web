@@ -19,6 +19,8 @@ if (!$is_logged_in && !in_array($url, $publicRoutes, true)) {
     exit;
 }
 
+$labsDir = is_dir(__DIR__ . '/labs') ? __DIR__ . '/labs' : __DIR__ . '/lab';
+
 // 1. Dynamic Lab Simulation Router (/lab/{slug})
 if (strpos($url, 'lab/') === 0) {
     if (!$is_logged_in) {
@@ -27,7 +29,7 @@ if (strpos($url, 'lab/') === 0) {
     }
 
     $lab_slug = basename($url);
-    $lab_path = __DIR__ . "/labs/{$lab_slug}.php";
+    $lab_path = "{$labsDir}/{$lab_slug}.php";
 
     if (file_exists($lab_path)) {
         include $lab_path;
@@ -50,10 +52,10 @@ $routes = [
 ];
 
 // Auto route lab simulation files
-$labFiles = glob(__DIR__ . '/labs/*.php');
+$labFiles = glob($labsDir . '/*.php') ?: [];
 foreach ($labFiles as $file) {
     $slug = 'lab/' . basename($file, '.php');
-    $routes[$slug] = 'labs/' . basename($file);
+    $routes[$slug] = basename($labsDir) . '/' . basename($file);
 }
 
 // 3. Delegate to internal page if matched
@@ -115,7 +117,7 @@ include 'includes/head.php';
 
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2 sm:pt-4 w-full px-4 sm:px-0">
                 <?php if ($is_logged_in): ?>
-                    <a href="/lab" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base transition-all shadow-lg shadow-indigo-200 active:scale-95">
+                    <a href="/lab/" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base transition-all shadow-lg shadow-indigo-200 active:scale-95">
                         Launch Labs &rarr;
                     </a>
                     <a href="/theory" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white hover:bg-slate-50 border border-indigo-200 text-slate-700 font-bold text-base transition-all shadow-sm active:scale-95">
@@ -143,7 +145,7 @@ include 'includes/head.php';
                             <h3 class="text-lg sm:text-3xl font-extrabold text-white mt-1.5 sm:mt-2">Newton's Laws, Projectiles &amp; Collisions</h3>
                         </div>
                         <?php if ($is_logged_in): ?>
-                            <a href="/lab" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Launch Labs &rarr;</a>
+                            <a href="/lab/" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Launch Labs &rarr;</a>
                         <?php else: ?>
                             <a href="/login" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Sign In to Access &rarr;</a>
                         <?php endif; ?>
@@ -189,7 +191,7 @@ include 'includes/head.php';
                     Every virtual component—from tension cables to incline planes—is mathematically modeled to mirror real physical laws, enabling safe yet rigorous experimentation.
                 </p>
                 <div class="pt-2">
-                    <a href="/lab" class="inline-flex items-center gap-3 px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm transition-all shadow-md group">
+                    <a href="/lab/" class="inline-flex items-center gap-3 px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm transition-all shadow-md group">
                         Explore Lab Equipment
                         <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                     </a>
@@ -273,7 +275,7 @@ include 'includes/head.php';
             <p class="text-slate-100 text-sm sm:text-xl max-w-2xl mx-auto opacity-90 leading-relaxed">Join Myanmar high school students building stronger physics intuition with Physics Simulations Lab.</p>
             <div class="pt-2 sm:pt-4 flex flex-col sm:flex-row justify-center gap-3.5">
                 <?php if ($is_logged_in): ?>
-                    <a href="/lab" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Launch Labs &rarr;</a>
+                    <a href="/lab/" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Launch Labs &rarr;</a>
                     <a href="/theory" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base transition-all border border-white/30 active:scale-95">View Theory Notes &rarr;</a>
                 <?php else: ?>
                     <a href="/login" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Continue with Google &rarr;</a>
