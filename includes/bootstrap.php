@@ -32,10 +32,17 @@ if (!defined('BASE_URL')) {
     define('BASE_URL', $envUrl !== '' ? $envUrl : ($scheme . '://' . $host));
 }
 
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/db_session.php';
+
+$sessionTtl = 604800; // 7 days
+ini_set('session.gc_maxlifetime', (string)$sessionTtl);
+
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_save_handler(new DbSessionHandler($pdo, $sessionTtl), true);
     session_name('BURMALAB_SESSID');
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => $sessionTtl,
         'path'     => '/',
         'domain'   => '',
         'secure'   => $isHttps,
@@ -45,14 +52,23 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Idle session expiration (2 hours)
+// Rolling 7-day idle expiration
 if (!empty($_SESSION['user_id'])) {
     $now = time();
-    if (isset($_SESSION['last_activity']) && ($now - (int)$_SESSION['last_activity']) > 7200) {
+    if (isset($_SESSION['last_activity']) && ($now - (int)$_SESSION['last_activity']) > $sessionTtl) {
         $_SESSION = [];
         session_regenerate_id(true);
     } else {
         $_SESSION['last_activity'] = $now;
+        if (!headers_sent()) {
+            setcookie(session_name(), session_id(), [
+                'expires'  => $now + $sessionTtl,
+                'path'     => '/',
+                'secure'   => $isHttps,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
     }
 }
 
