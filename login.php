@@ -2,14 +2,12 @@
 require_once __DIR__ . '/includes/env.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/csrf.php';
+require_once __DIR__ . '/includes/progress.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once 'includes/auth.php';
-require_once 'includes/db.php';
-require_once 'includes/csrf.php';
-require_once 'includes/progress.php';
 
 if (is_authenticated()) {
     header('Location: /home');
@@ -23,53 +21,70 @@ $oauthErrors = [
     'config'     => 'Google Sign-In is not configured yet.',
 ];
 
-$error = '';
+$verifyErrors = [
+    'invalid' => 'Invalid verification link. Please check your email or sign up again.',
+    'expired' => 'This verification link has expired or was already used. Sign up again to receive a new link.',
+];
+
+$error   = '';
+$success = '';
+
 if (!empty($_GET['oauth_error']) && isset($oauthErrors[$_GET['oauth_error']])) {
     $error = $oauthErrors[$_GET['oauth_error']];
+} elseif (!empty($_GET['verify_error']) && isset($verifyErrors[$_GET['verify_error']])) {
+    $error = $verifyErrors[$_GET['verify_error']];
+} elseif (($_GET['check_email'] ?? '') === '1') {
+    $success = 'Verification email sent! Check your inbox (and spam folder) to activate your account.';
+} elseif (($_GET['verified'] ?? '') === '1') {
+    $success = 'Email verified! You can now sign in to your account.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
-    $email = strtolower(trim($_POST['email'] ?? ''));
+    $email    = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
 
     if (empty($email) || empty($password)) {
         $error = 'Please enter both email and password.';
     } else {
-        $stmt = $pdo->prepare('SELECT id, username, email, password FROM users WHERE email = ?');
+        $stmt = $pdo->prepare('SELECT id, username, email, password, email_verified_at FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
         if ($user && empty($user['password'])) {
             $error = 'This account uses Google Sign-In. Click "Continue with Google" below.';
         } elseif ($user && password_verify($password, $user['password'])) {
-            login_user($user);
+            if (empty($user['email_verified_at'])) {
+                $error = 'Please verify your email address before signing in. Check your inbox for the verification link.';
+            } else {
+                login_user($user);
 
-            // Update user streak & last login date
-            $today = date('Y-m-d');
-            $streakStmt = $pdo->prepare('SELECT last_login_date, current_streak FROM user_streaks WHERE user_id = ?');
-            $streakStmt->execute([$user['id']]);
-            $streak = $streakStmt->fetch();
+                // Update user streak & last login date
+                $today = date('Y-m-d');
+                $streakStmt = $pdo->prepare('SELECT last_login_date, current_streak FROM user_streaks WHERE user_id = ?');
+                $streakStmt->execute([$user['id']]);
+                $streak = $streakStmt->fetch();
 
-            if (!$streak) {
-                $initStreak = $pdo->prepare('INSERT INTO user_streaks (user_id, current_streak, last_login_date, total_xp) VALUES (?, 1, ?, 10)');
-                $initStreak->execute([$user['id'], $today]);
-            } elseif (!empty($streak['last_login_date']) && $streak['last_login_date'] !== $today) {
-                $lastLogin = new DateTime($streak['last_login_date']);
-                $currentDate = new DateTime($today);
-                $interval = $lastLogin->diff($currentDate)->days;
+                if (!$streak) {
+                    $initStreak = $pdo->prepare('INSERT INTO user_streaks (user_id, current_streak, last_login_date, total_xp) VALUES (?, 1, ?, 10)');
+                    $initStreak->execute([$user['id'], $today]);
+                } elseif (!empty($streak['last_login_date']) && $streak['last_login_date'] !== $today) {
+                    $lastLogin   = new DateTime($streak['last_login_date']);
+                    $currentDate = new DateTime($today);
+                    $interval    = $lastLogin->diff($currentDate)->days;
 
-                if ($interval === 1) {
-                    $updateStreak = $pdo->prepare('UPDATE user_streaks SET current_streak = current_streak + 1, last_login_date = ?, total_xp = total_xp + 10 WHERE user_id = ?');
-                    $updateStreak->execute([$today, $user['id']]);
-                } elseif ($interval > 1) {
-                    $updateStreak = $pdo->prepare('UPDATE user_streaks SET current_streak = 1, last_login_date = ? WHERE user_id = ?');
-                    $updateStreak->execute([$today, $user['id']]);
+                    if ($interval === 1) {
+                        $updateStreak = $pdo->prepare('UPDATE user_streaks SET current_streak = current_streak + 1, last_login_date = ?, total_xp = total_xp + 10 WHERE user_id = ?');
+                        $updateStreak->execute([$today, $user['id']]);
+                    } elseif ($interval > 1) {
+                        $updateStreak = $pdo->prepare('UPDATE user_streaks SET current_streak = 1, last_login_date = ? WHERE user_id = ?');
+                        $updateStreak->execute([$today, $user['id']]);
+                    }
                 }
-            }
 
-            header('Location: /home');
-            exit();
+                header('Location: /home');
+                exit();
+            }
         } else {
             $error = 'Invalid email address or password.';
         }
@@ -89,6 +104,12 @@ include 'includes/head.php';
         <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Sign In to Physics Simulations Lab</h2>
         <p class="text-slate-500 text-xs sm:text-sm mt-1">Access your physics simulations and lab telemetry</p>
     </div>
+
+    <?php if ($success): ?>
+        <div class="bg-emerald-50 text-emerald-700 p-3.5 rounded-2xl mb-6 text-xs sm:text-sm text-center border border-emerald-200 font-medium animate-fade-in">
+            <?php echo htmlspecialchars($success); ?>
+        </div>
+    <?php endif; ?>
 
     <?php if ($error): ?>
         <div class="bg-rose-50 text-rose-600 p-3.5 rounded-2xl mb-6 text-xs sm:text-sm text-center border border-rose-200 font-medium animate-fade-in">

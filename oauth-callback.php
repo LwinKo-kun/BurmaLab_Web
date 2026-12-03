@@ -79,12 +79,12 @@ $stmt->execute([$email]);
 $user = $stmt->fetch();
 
 if ($user) {
-    $upd = $pdo->prepare('UPDATE users SET oauth_provider = ?, oauth_id = ? WHERE id = ?');
+    $upd = $pdo->prepare('UPDATE users SET oauth_provider = ?, oauth_id = ?, email_verified_at = COALESCE(email_verified_at, NOW()), verification_token = NULL, verification_expires_at = NULL WHERE id = ?');
     $upd->execute(['google', $googleId, $user['id']]);
     $userId   = (int) $user['id'];
     $username = $user['username'];
 } else {
-    $ins = $pdo->prepare('INSERT INTO users (username, email, password, oauth_provider, oauth_id) VALUES (?, ?, NULL, ?, ?)');
+    $ins = $pdo->prepare('INSERT INTO users (username, email, password, oauth_provider, oauth_id, email_verified_at) VALUES (?, ?, NULL, ?, ?, NOW())');
     $ins->execute([$username, $email, 'google', $googleId]);
     $userId = (int) $pdo->lastInsertId();
 }

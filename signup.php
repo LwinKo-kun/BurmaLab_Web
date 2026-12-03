@@ -2,13 +2,12 @@
 require_once __DIR__ . '/includes/env.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/csrf.php';
+require_once __DIR__ . '/includes/mailer.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once 'includes/auth.php';
-require_once 'includes/db.php';
-require_once 'includes/csrf.php';
 
 if (is_authenticated()) {
     header('Location: /home');
@@ -18,54 +17,77 @@ if (is_authenticated()) {
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
-    $username = trim($_POST['username'] ?? '');
-    $email = strtolower(trim($_POST['email'] ?? ''));
-    $password = $_POST['password'] ?? '';
+    $username         = trim($_POST['username'] ?? '');
+    $email            = strtolower(trim($_POST['email'] ?? ''));
+    $password         = $_POST['password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
+    $domain           = substr(strrchr($email, '@') ?: '', 1);
 
     if (empty($username) || empty($email) || empty($password) || empty($confirm_password)) {
         $error = 'All fields are required.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
+    } elseif ($domain === '' || (!checkdnsrr($domain, 'MX') && !checkdnsrr($domain, 'A'))) {
+        $error = 'Please use an email address with a valid mail domain.';
     } elseif (strlen($password) < 6) {
         $error = 'Password must be at least 6 characters long.';
     } elseif ($password !== $confirm_password) {
         $error = 'Passwords do not match.';
     } else {
-        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+        $stmt = $pdo->prepare('SELECT id, email_verified_at FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
+        $existingUser = $stmt->fetch();
 
-        if ($stmt->fetch()) {
+        if ($existingUser && !empty($existingUser['email_verified_at'])) {
             $error = 'An account with this email address already exists.';
         } else {
             try {
                 $pdo->beginTransaction();
 
                 $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-                $insert = $pdo->prepare('INSERT INTO users (username, email, password) VALUES (?, ?, ?)');
-                $insert->execute([$username, $email, $hashedPassword]);
+                $rawToken       = bin2hex(random_bytes(32));
+                $tokenHash      = hash('sha256', $rawToken);
 
-                $userId = (int)$pdo->lastInsertId();
+                if ($existingUser) {
+                    $userId = (int) $existingUser['id'];
+                    $update = $pdo->prepare('
+                        UPDATE users
+                        SET username = ?,
+                            password = ?,
+                            verification_token = ?,
+                            verification_expires_at = DATE_ADD(NOW(), INTERVAL 24 HOUR)
+                        WHERE id = ?
+                    ');
+                    $update->execute([$username, $hashedPassword, $tokenHash, $userId]);
+                } else {
+                    $insert = $pdo->prepare('
+                        INSERT INTO users (username, email, password, verification_token, verification_expires_at)
+                        VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))
+                    ');
+                    $insert->execute([$username, $email, $hashedPassword, $tokenHash]);
+                    $userId = (int) $pdo->lastInsertId();
+                }
 
                 // Initialize user streak and total XP (10 starting XP)
-                $streak = $pdo->prepare('INSERT INTO user_streaks (user_id, current_streak, last_login_date, total_xp) VALUES (?, 1, CURRENT_DATE(), 10)');
+                $streak = $pdo->prepare('
+                    INSERT IGNORE INTO user_streaks (user_id, current_streak, last_login_date, total_xp)
+                    VALUES (?, 1, CURRENT_DATE(), 10)
+                ');
                 $streak->execute([$userId]);
 
-                $pdo->commit();
-
-                login_user([
-                    'id' => $userId,
-                    'username' => $username,
-                    'email' => $email
-                ]);
-
-                header('Location: /home');
-                exit();
+                if (!send_verification_email($email, $username, $rawToken)) {
+                    $pdo->rollBack();
+                    $error = 'Could not send verification email. Please check your email address and try again.';
+                } else {
+                    $pdo->commit();
+                    header('Location: /login?check_email=1');
+                    exit();
+                }
             } catch (\Exception $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                error_log("Signup Error: " . $e->getMessage());
+                error_log('Signup Error: ' . $e->getMessage());
                 $error = 'Registration failed. Please try again.';
             }
         }
