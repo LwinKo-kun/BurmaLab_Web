@@ -8,7 +8,7 @@ $normalized = ltrim($uri, '/');
 // Block sensitive internal files on built-in server
 if (
     str_starts_with($normalized, 'includes/')
-    || $normalized === 'burmalab.sql'
+    || in_array(strtolower($normalized), ['burmalab.sql', 'dockerfile', 'docker-compose.yml'], true)
     || str_starts_with(basename($normalized), '.')
 ) {
     http_response_code(403);

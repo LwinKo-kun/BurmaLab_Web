@@ -1,12 +1,15 @@
 RewriteEngine On
 
-# Redirect to HTTPS (uncomment for production)
-# RewriteCond %{HTTPS} off
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# 1. Block direct access to internal folders and files
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^(burmalab\.sql|Dockerfile|docker-compose\.yml)$ - [F,L]
 
-# If the requested file or directory exists, serve it directly
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+# 2. Redirect trailing-slash /lab/ to /lab (or let router.php handle it)
+RewriteRule ^lab/?$ router.php [QSA,L]
 
-# Otherwise route everything through index.php
-RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+# 3. Serve existing static files (css, js, assets) and direct .php files normally
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# 4. Forward all other clean routes (e.g., /lab, /theory, /login) to router.php
+RewriteRule ^ router.php [QSA,L]
