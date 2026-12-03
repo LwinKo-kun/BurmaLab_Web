@@ -17,8 +17,8 @@ if (($current_page === '' || $current_page === 'index') && !$is_logged_in):
         </a>
 
         <div class="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-            <a href="/login" class="text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-600 px-3 py-2.5 transition rounded-xl">Login</a>
-            <a href="/signup" class="px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 active:scale-95">Get Started</a>
+            <a href="/about" class="hidden sm:inline-block text-sm font-bold text-slate-600 hover:text-indigo-600 px-3 py-2 transition rounded-xl">About</a>
+            <a href="/login" class="px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 active:scale-95">Sign In with Google</a>
         </div>
     </div>
 </nav>
@@ -54,8 +54,7 @@ else:
                 <a href="/settings" class="text-sm font-bold text-slate-700 hover:text-indigo-600 transition <?php echo ($current_page === 'settings') ? 'text-indigo-600 font-extrabold' : ''; ?>">Settings</a>
                 <a href="/logout" class="px-4 py-2 text-sm font-extrabold text-white bg-rose-500 rounded-xl hover:bg-rose-600 transition shadow-md shadow-rose-100 active:scale-95">Logout</a>
             <?php else: ?>
-                <a href="/login" class="text-sm font-bold text-slate-700 hover:text-indigo-600 px-3 py-2 transition">Login</a>
-                <a href="/signup" class="px-4 py-2.5 text-sm font-extrabold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 active:scale-95">Get Started</a>
+                <a href="/login" class="px-4 py-2.5 text-sm font-extrabold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 active:scale-95">Sign In with Google</a>
             <?php endif; ?>
         </div>
 
@@ -106,8 +105,7 @@ else:
             <?php if ($is_logged_in): ?>
                 <a href="/logout" class="w-full py-3.5 text-center text-sm font-extrabold text-white bg-rose-500 rounded-xl shadow-md hover:bg-rose-600 transition">Logout</a>
             <?php else: ?>
-                <a href="/login" class="w-full py-3.5 text-center text-sm font-extrabold text-indigo-600 border border-indigo-200 rounded-xl hover:bg-indigo-50 transition">Login</a>
-                <a href="/signup" class="w-full py-3.5 text-center text-sm font-extrabold text-white bg-indigo-600 rounded-xl shadow-md hover:bg-indigo-700 transition">Get Started</a>
+                <a href="/login" class="w-full py-3.5 text-center text-sm font-extrabold text-white bg-indigo-600 rounded-xl shadow-md hover:bg-indigo-700 transition">Sign In with Google</a>
             <?php endif; ?>
         </div>
     </div>

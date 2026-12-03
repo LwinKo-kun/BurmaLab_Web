@@ -1,17 +1,15 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once 'includes/db.php';
-require_once 'includes/auth.php';
-require_once 'includes/curriculum.php';
-require_once 'includes/progress.php';
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/curriculum.php';
+require_once __DIR__ . '/includes/progress.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 $pageTitle = 'Theory Notes - Physics Simulations Lab';
 
-include 'includes/head.php';
-include 'includes/nav.php';
+include __DIR__ . '/includes/head.php';
+include __DIR__ . '/includes/nav.php';
 ?>
 
 <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-16 py-8 space-y-8 sm:space-y-10 flex-grow">
@@ -20,7 +18,7 @@ include 'includes/nav.php';
         <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 rounded-full blur-3xl pointer-events-none"></div>
         <div class="space-y-2 z-10">
             <span class="inline-block bg-indigo-50 text-indigo-600 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider border border-indigo-200/60">Reference Manual</span>
-            <h1 class="text-2xl sm:text-4xl font-black text-slate-900">Physics Theory & <span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Key Formulas</span></h1>
+            <h1 class="text-2xl sm:text-4xl font-black text-slate-900">Physics Theory &amp; <span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Key Formulas</span></h1>
             <p class="text-slate-500 text-sm sm:text-base max-w-2xl leading-relaxed">Essential equations and concepts for the Myanmar High School Mechanics Curriculum — Grades 10 through 12.</p>
         </div>
         <a href="/home" class="bg-slate-50/80 border border-slate-200/60 px-5 py-3 rounded-2xl text-sm font-bold text-indigo-600 hover:bg-indigo-50 transition z-10 text-center">Full Curriculum Index &rarr;</a>
@@ -30,7 +28,7 @@ include 'includes/nav.php';
         <?php $colors = burmalab_grade_colors($section['color']); ?>
         <section class="space-y-6">
             <div class="flex items-center gap-3 border-b <?php echo $colors['border']; ?> pb-4">
-                <span class="<?php echo $colors['badge']; ?> text-white font-extrabold text-xs px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-sm">Grade <?php echo htmlspecialchars($section['grade']); ?></span>
+                <span class="<?php echo $colors['chip']; ?> border font-extrabold text-xs px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-sm">Grade <?php echo htmlspecialchars($section['grade']); ?></span>
                 <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Core Formulas</h2>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -59,12 +57,9 @@ include 'includes/nav.php';
                 <p class="text-sm font-bold text-slate-600 mb-4"><?php echo htmlspecialchars($section['label']); ?> — Chapters <?php echo htmlspecialchars($section['chapters']); ?></p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <?php foreach ($section['items'] as $chapter): ?>
-                        <?php 
-                            // Extract grade number (e.g., "Grade 11 Mechanics" -> 11)
+                        <?php
                             preg_match('/\d+/', $section['label'], $matches);
-                            $gradeNum = $matches[0] ?? '0'; 
-                            
-                            // Generate unique ID like 'g11_ch_1'
+                            $gradeNum = $matches[0] ?? '0';
                             $chapterId = 'g' . $gradeNum . '_ch_' . $chapter['num'];
                             $isDone = $userId ? is_item_completed($pdo, $userId, 'chapter', $chapterId) : false;
                         ?>
@@ -76,7 +71,7 @@ include 'includes/nav.php';
                             </div>
 
                             <?php if ($userId): ?>
-                                <button onclick="markChapterRead('<?php echo $chapterId; ?>', this)" 
+                                <button onclick="markChapterRead('<?php echo $chapterId; ?>', this)"
                                         class="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all <?php echo $isDone ? 'bg-emerald-100 text-emerald-800 cursor-default' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white border border-indigo-200'; ?>"
                                         <?php echo $isDone ? 'disabled' : ''; ?>>
                                     <?php echo $isDone ? '✓ Completed (+20 XP)' : 'Mark as Read (+20 XP)'; ?>
@@ -97,17 +92,19 @@ async function markChapterRead(chapterId, btn) {
     btn.innerText = 'Updating...';
 
     try {
-        // Clean URL to route through index.php
-        const res = await fetch('/api/progress', { 
+        const res = await fetch('/api/progress', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (window.BURMALAB_CONFIG && window.BURMALAB_CONFIG.csrfToken) || '' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': (window.BURMALAB_CONFIG && window.BURMALAB_CONFIG.csrfToken) || ''
+            },
             body: JSON.stringify({ item_type: 'chapter', item_identifier: chapterId })
         });
-        
+
         if (!res.ok) {
             throw new Error(`HTTP error! status: ${res.status}`);
         }
-        
+
         const data = await res.json();
 
         if (data.success) {
@@ -126,4 +123,4 @@ async function markChapterRead(chapterId, btn) {
 }
 </script>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

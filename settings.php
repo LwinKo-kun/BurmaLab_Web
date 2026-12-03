@@ -13,8 +13,7 @@ $user_id    = (int)$_SESSION['user_id'];
 $user_stats = get_user_stats($pdo, $user_id);
 $prefs      = user_preferences();
 
-// Fetch current account auth state (local password vs. Google OAuth)
-$userStmt = $pdo->prepare('SELECT username, email, password, oauth_provider FROM users WHERE id = ? LIMIT 1');
+$userStmt = $pdo->prepare('SELECT username, email, oauth_provider, created_at FROM users WHERE id = ? LIMIT 1');
 $userStmt->execute([$user_id]);
 $userRow = $userStmt->fetch();
 
@@ -22,9 +21,6 @@ if (!$userRow) {
     header('Location: /logout');
     exit();
 }
-
-$isGoogleUser = (($userRow['oauth_provider'] ?? '') === 'google');
-$hasPassword  = !empty($userRow['password']);
 
 $feedback_message = '';
 $feedback_type    = 'success';
@@ -35,34 +31,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'update_profile') {
         $newUsername = trim((string)($_POST['username'] ?? ''));
-        $newEmail    = $isGoogleUser
-            ? strtolower(trim((string)$userRow['email']))
-            : strtolower(trim((string)($_POST['email'] ?? '')));
 
         if (mb_strlen($newUsername) < 2 || mb_strlen($newUsername) > 80) {
             $feedback_type    = 'error';
-            $feedback_message = 'Username must be between 2 and 80 characters.';
-        } elseif (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
-            $feedback_type    = 'error';
-            $feedback_message = 'Please enter a valid email address.';
+            $feedback_message = 'Display name must be between 2 and 80 characters.';
         } else {
-            $dup = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1');
-            $dup->execute([$newEmail, $user_id]);
-            if ($dup->fetch()) {
-                $feedback_type    = 'error';
-                $feedback_message = 'That email address is already registered to another account.';
-            } else {
-                $upd = $pdo->prepare('UPDATE users SET username = ?, email = ? WHERE id = ?');
-                $upd->execute([$newUsername, $newEmail, $user_id]);
-                $_SESSION['username'] = $newUsername;
-                $_SESSION['email']    = $newEmail;
-                $userRow['username']  = $newUsername;
-                $userRow['email']     = $newEmail;
-                $feedback_type        = 'success';
-                $feedback_message     = $isGoogleUser
-                    ? 'Display name updated successfully!'
-                    : 'Profile credentials updated successfully!';
-            }
+            $upd = $pdo->prepare('UPDATE users SET username = ? WHERE id = ?');
+            $upd->execute([$newUsername, $user_id]);
+            $_SESSION['username'] = $newUsername;
+            $userRow['username']  = $newUsername;
+            $feedback_type        = 'success';
+            $feedback_message     = 'Display name updated successfully!';
         }
     } elseif ($action === 'save_preferences') {
         $prefs = save_user_preferences([
@@ -74,30 +53,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         $feedback_type    = 'success';
         $feedback_message = 'Lab rendering & UI preferences saved!';
-    } elseif ($action === 'change_password') {
-        $currentPass = (string)($_POST['current_password'] ?? '');
-        $newPass     = (string)($_POST['new_password'] ?? '');
-        $confirmPass = (string)($_POST['confirm_password'] ?? '');
-
-        if ($hasPassword && !password_verify($currentPass, (string)$userRow['password'])) {
-            $feedback_type    = 'error';
-            $feedback_message = 'Current password is incorrect.';
-        } elseif (strlen($newPass) < 8) {
-            $feedback_type    = 'error';
-            $feedback_message = 'New password must be at least 8 characters long.';
-        } elseif (!hash_equals($newPass, $confirmPass)) {
-            $feedback_type    = 'error';
-            $feedback_message = 'New password and confirmation do not match.';
-        } else {
-            $hash = password_hash($newPass, PASSWORD_DEFAULT);
-            $upd  = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
-            $upd->execute([$hash, $user_id]);
-            $userRow['password'] = $hash;
-            $hasPassword         = true;
-            session_regenerate_id(true);
-            $feedback_type    = 'success';
-            $feedback_message = 'Password saved and session refreshed.';
-        }
     } elseif ($action === 'reset_progress') {
         $confirm = trim((string)($_POST['confirm_reset'] ?? ''));
         if ($confirm !== 'RESET') {
@@ -115,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$joinedDate = !empty($userRow['created_at'])
+    ? date('M j, Y', strtotime((string)$userRow['created_at']))
+    : 'Active Student';
+
 $pageTitle = 'Account Settings - Physics Simulations Lab';
 include __DIR__ . '/includes/head.php';
 include __DIR__ . '/includes/nav.php';
@@ -126,7 +85,7 @@ include __DIR__ . '/includes/nav.php';
         <div>
             <span class="inline-block bg-indigo-50 text-indigo-600 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider border border-indigo-200/60 mb-2">Account &amp; Lab Controls</span>
             <h1 class="text-2xl sm:text-3xl font-black text-slate-900">Settings &amp; Preferences</h1>
-            <p class="text-slate-500 text-sm mt-1">Customize simulation frame rate, visual contrast, security credentials, and progress data.</p>
+            <p class="text-slate-500 text-sm mt-1">Customize simulation frame rate, visual contrast, Google account details, and progress data.</p>
         </div>
         <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-2xl">
             <div class="w-10 h-10 bg-indigo-600 text-white font-black rounded-xl flex items-center justify-center text-sm shadow-md">
@@ -135,11 +94,9 @@ include __DIR__ . '/includes/nav.php';
             <div>
                 <div class="flex items-center gap-1.5">
                     <p class="text-[11px] text-slate-400 font-mono">#BL-<?php echo e(str_pad((string)$user_id, 5, '0', STR_PAD_LEFT)); ?></p>
-                    <?php if ($isGoogleUser): ?>
-                        <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                            Google Verified
-                        </span>
-                    <?php endif; ?>
+                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        Google Verified
+                    </span>
                 </div>
                 <p class="text-sm font-bold text-slate-900"><?php echo e((string)$userRow['username']); ?></p>
             </div>
@@ -234,120 +191,105 @@ include __DIR__ . '/includes/nav.php';
             </form>
         </section>
 
-        <!-- 2. Profile Credentials -->
-        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5">
-            <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Student Profile</h2>
-                <p class="text-xs text-slate-500 mt-0.5">
-                    <?php echo $isGoogleUser
-                        ? 'Your email is verified via Google Sign-In. You can update your display name below.'
-                        : 'Update your display name or login email address.'; ?>
-                </p>
-            </div>
-
-            <form method="POST" class="space-y-4">
-                <?php echo csrf_field(); ?>
-                <input type="hidden" name="action" value="update_profile">
-
+        <!-- 2. Student Profile -->
+        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5 flex flex-col justify-between">
+            <div class="space-y-5">
                 <div>
-                    <label for="username" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
-                    <input type="text" id="username" name="username" required minlength="2" maxlength="80"
-                           value="<?php echo e((string)$userRow['username']); ?>"
-                           class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-medium">
+                    <h2 class="text-lg font-extrabold text-slate-900">Student Profile</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Your email is verified via Google Sign-In. You can update your display name below.</p>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="email" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Email Address</label>
-                        <?php if ($isGoogleUser): ?>
-                            <span class="text-[11px] font-semibold text-emerald-700">✓ Verified via Google</span>
-                        <?php endif; ?>
+                <form method="POST" class="space-y-4">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div>
+                        <label for="username" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Display Name</label>
+                        <input type="text" id="username" name="username" required minlength="2" maxlength="80"
+                               value="<?php echo e((string)$userRow['username']); ?>"
+                               class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-medium">
                     </div>
-                    <input type="email" id="email" name="email" required
-                           <?php echo $isGoogleUser ? 'readonly' : ''; ?>
-                           value="<?php echo e((string)$userRow['email']); ?>"
-                           class="w-full min-h-[44px] rounded-2xl px-4 py-2.5 text-sm font-medium border <?php echo $isGoogleUser
-                               ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
-                               : 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'; ?>">
-                </div>
 
-                <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-900 text-white text-sm font-extrabold hover:bg-indigo-600 transition active:scale-[0.99]">
-                    Update Profile
-                </button>
-            </form>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="email" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Email Address</label>
+                            <span class="text-[11px] font-semibold text-emerald-700">✓ Verified via Google</span>
+                        </div>
+                        <input type="email" id="email" readonly
+                               value="<?php echo e((string)$userRow['email']); ?>"
+                               class="w-full min-h-[44px] rounded-2xl px-4 py-2.5 text-sm font-medium border bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed">
+                    </div>
+
+                    <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-900 text-white text-sm font-extrabold hover:bg-indigo-600 transition active:scale-[0.99]">
+                        Update Display Name
+                    </button>
+                </form>
+            </div>
         </section>
 
-        <!-- 3. Security & Password -->
-        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5">
-            <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Password &amp; Security</h2>
-                <p class="text-xs text-slate-500 mt-0.5">
-                    <?php echo $hasPassword
-                        ? 'Change your password to keep your student account secure.'
-                        : 'Your account signs in with Google. Optionally set a local backup password below.'; ?>
-                </p>
+        <!-- 3. Connected Google Account -->
+        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5 flex flex-col justify-between">
+            <div class="space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Authentication &amp; Security</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Your account is protected by Google OAuth 2.0—no password is stored on our servers.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 flex items-center gap-3.5">
+                    <span class="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.49 12.275c0-.85-.075-1.675-.215-2.475H12v4.685h6.445c-.28 1.495-1.125 2.765-2.395 3.615v3.005h3.875c2.265-2.085 3.565-5.155 3.565-8.83z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.955-1.075 7.94-2.91l-3.875-3.005c-1.075.72-2.45 1.15-4.065 1.15-3.125 0-5.77-2.11-6.715-4.945H1.28v3.1C3.255 21.31 7.31 24 12 24z"/>
+                            <path fill="#FBBC05" d="M5.285 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29v-3.1H1.28C.465 8.235 0 10.065 0 12s.465 3.765 1.28 5.39l4.005-3.1z"/>
+                            <path fill="#EA4335" d="M12 4.765c1.76 0 3.34.605 4.585 1.795l3.435-3.435C17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l4.005 3.1C6.23 6.875 8.875 4.765 12 4.765z"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-indigo-950">Connected with Google</p>
+                        <p class="text-xs text-indigo-800/80 truncate"><?php echo e((string)$userRow['email']); ?></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <p class="text-slate-400 font-mono uppercase text-[10px]">Member Since</p>
+                        <p class="font-bold text-slate-800 mt-0.5"><?php echo e($joinedDate); ?></p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <p class="text-slate-400 font-mono uppercase text-[10px]">Sign-In Method</p>
+                        <p class="font-bold text-slate-800 mt-0.5">OAuth 2.0 (SSO)</p>
+                    </div>
+                </div>
             </div>
 
-            <?php if ($isGoogleUser): ?>
-                <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 flex items-center gap-3 text-xs text-indigo-900 font-medium">
-                    <span class="text-base">🔐</span>
-                    <span>Connected to Google Sign-In (<strong><?php echo e((string)$userRow['email']); ?></strong>)</span>
-                </div>
-            <?php endif; ?>
-
-            <form method="POST" class="space-y-4">
-                <?php echo csrf_field(); ?>
-                <input type="hidden" name="action" value="change_password">
-
-                <?php if ($hasPassword): ?>
-                    <div>
-                        <label for="current_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Current Password</label>
-                        <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
-                               class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
-                    </div>
-                <?php endif; ?>
-
-                <div>
-                    <label for="new_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                        <?php echo $hasPassword ? 'New Password (min. 8 characters)' : 'Backup Password (min. 8 characters)'; ?>
-                    </label>
-                    <input type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"
-                           class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
-                </div>
-
-                <div>
-                    <label for="confirm_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Confirm Password</label>
-                    <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
-                           class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
-                </div>
-
-                <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-800 text-white text-sm font-extrabold hover:bg-slate-900 transition">
-                    <?php echo $hasPassword ? 'Change Password' : 'Set Backup Password'; ?>
-                </button>
-            </form>
+            <a href="/logout" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-sm font-extrabold transition flex items-center justify-center">
+                Sign Out of Current Session
+            </a>
         </section>
 
         <!-- 4. Reset Progress Data -->
-        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-rose-200/70 shadow-sm space-y-5">
-            <div>
-                <h2 class="text-lg font-extrabold text-rose-700">Reset Course Progress</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Clear all completed labs, read chapters, and earned XP to start fresh.</p>
-            </div>
-
-            <form method="POST" class="space-y-4">
-                <?php echo csrf_field(); ?>
-                <input type="hidden" name="action" value="reset_progress">
-
+        <section class="bg-white p-6 sm:p-8 rounded-3xl border border-rose-200/70 shadow-sm space-y-5 flex flex-col justify-between">
+            <div class="space-y-4">
                 <div>
-                    <label for="confirm_reset" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Type RESET to confirm</label>
-                    <input type="text" id="confirm_reset" name="confirm_reset" required pattern="RESET" placeholder="RESET"
-                           class="w-full min-h-[44px] bg-rose-50/40 border border-rose-200 focus:border-rose-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-mono">
+                    <h2 class="text-lg font-extrabold text-rose-700">Reset Course Progress</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Clear all completed labs, read chapters, and earned XP to start fresh.</p>
                 </div>
 
-                <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-rose-600 text-white text-sm font-extrabold hover:bg-rose-700 transition">
-                    Reset All Progress
-                </button>
-            </form>
+                <form method="POST" class="space-y-4">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="reset_progress">
+
+                    <div>
+                        <label for="confirm_reset" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Type RESET to confirm</label>
+                        <input type="text" id="confirm_reset" name="confirm_reset" required pattern="RESET" placeholder="RESET"
+                               class="w-full min-h-[44px] bg-rose-50/40 border border-rose-200 focus:border-rose-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-mono">
+                    </div>
+
+                    <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-rose-600 text-white text-sm font-extrabold hover:bg-rose-700 transition">
+                        Reset All Progress
+                    </button>
+                </form>
+            </div>
         </section>
     </div>
 </main>

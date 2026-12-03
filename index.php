@@ -10,7 +10,6 @@ require_once __DIR__ . '/includes/progress.php';
 
 $url = isset($_GET['url']) ? trim(filter_var($_GET['url'], FILTER_SANITIZE_URL), '/') : '';
 $is_logged_in = isset($_SESSION['user_id']);
-// Remove optional .php extension and any trailing slash for clean routing
 $url = rtrim($url, '/');
 $url = preg_replace('/\.php$/', '', $url);
 
@@ -26,10 +25,10 @@ if (strpos($url, 'lab/') === 0) {
         header('Location: /login');
         exit;
     }
-    
+
     $lab_slug = basename($url);
     $lab_path = __DIR__ . "/lab/{$lab_slug}.php";
-    
+
     if (file_exists($lab_path)) {
         include $lab_path;
         exit;
@@ -51,14 +50,11 @@ $routes = [
 ];
 
 // Auto route lab simulation files
-$labFiles = glob(__DIR__.'/lab/*.php');
+$labFiles = glob(__DIR__ . '/lab/*.php');
 foreach ($labFiles as $file) {
     $slug = 'lab/' . basename($file, '.php');
-    // Store the relative path for include
     $routes[$slug] = 'lab/' . basename($file);
 }
-
-
 
 // 3. Delegate to internal page if matched
 if (array_key_exists($url, $routes)) {
@@ -86,6 +82,8 @@ if ($url !== '' && $url !== 'index') {
     exit;
 }
 
+$totalChapters = array_sum(array_map(static fn(array $s): int => count($s['items'] ?? []), $curriculum ?? []));
+
 // 5. Landing Page View (Default Route: '/' or '/index')
 $pageTitle = 'Physics Simulations Lab | Interactive Physics Suite for Myanmar';
 include 'includes/head.php';
@@ -101,7 +99,7 @@ include 'includes/head.php';
     <!-- Hero Section -->
     <section class="w-full min-h-[75vh] sm:min-h-[85vh] flex flex-col items-center justify-center text-center px-4 sm:px-10 lg:px-16 pt-8 sm:pt-12 relative">
         <div class="max-w-5xl mx-auto space-y-6 sm:space-y-8">
-            
+
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white border border-indigo-200 text-[11px] sm:text-xs font-bold text-indigo-600 shadow-sm tracking-wide uppercase">
                 <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Myanmar Mechanics · Grades 10–12
@@ -124,11 +122,11 @@ include 'includes/head.php';
                         View Theory &rarr;
                     </a>
                 <?php else: ?>
-                    <a href="/signup" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base transition-all shadow-lg shadow-indigo-200 active:scale-95">
-                        Get Started Free &rarr;
+                    <a href="/login" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base transition-all shadow-lg shadow-indigo-200 active:scale-95">
+                        Continue with Google &rarr;
                     </a>
-                    <a href="/login" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white hover:bg-slate-50 border border-indigo-200 text-slate-700 font-bold text-base transition-all shadow-sm active:scale-95">
-                        Log In to Continue &rarr;
+                    <a href="/about" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white hover:bg-slate-50 border border-indigo-200 text-slate-700 font-bold text-base transition-all shadow-sm active:scale-95">
+                        Learn More &rarr;
                     </a>
                 <?php endif; ?>
             </div>
@@ -142,12 +140,12 @@ include 'includes/head.php';
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center w-full gap-4 sm:gap-6">
                         <div>
                             <span class="text-[10px] sm:text-xs font-mono tracking-widest text-indigo-300 uppercase bg-white/10 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg border border-white/20">Live Simulation Canvas</span>
-                            <h3 class="text-lg sm:text-3xl font-extrabold text-white mt-1.5 sm:mt-2">Newton's Laws, Projectiles & Collisions</h3>
+                            <h3 class="text-lg sm:text-3xl font-extrabold text-white mt-1.5 sm:mt-2">Newton's Laws, Projectiles &amp; Collisions</h3>
                         </div>
                         <?php if ($is_logged_in): ?>
                             <a href="/lab" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Launch Labs &rarr;</a>
                         <?php else: ?>
-                            <a href="/login" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Log In to Access &rarr;</a>
+                            <a href="/login" class="px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold shadow-lg transition-all flex-shrink-0">Sign In to Access &rarr;</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -163,7 +161,7 @@ include 'includes/head.php';
                 <p class="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider">Physics Simulations</p>
             </div>
             <div class="space-y-1 lg:border-r border-indigo-100">
-                <p class="text-3xl sm:text-5xl font-black text-indigo-600">10</p>
+                <p class="text-3xl sm:text-5xl font-black text-indigo-600"><?php echo (int)$totalChapters; ?></p>
                 <p class="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider">Curriculum Chapters</p>
             </div>
             <div class="space-y-1 lg:border-r border-indigo-100">
@@ -192,7 +190,7 @@ include 'includes/head.php';
                 </p>
                 <div class="pt-2">
                     <a href="/lab" class="inline-flex items-center gap-3 px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm transition-all shadow-md group">
-                        Explore Lab Equipment 
+                        Explore Lab Equipment
                         <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                     </a>
                 </div>
@@ -224,14 +222,14 @@ include 'includes/head.php';
                     Advanced Telemetry Focus
                 </div>
                 <h2 class="text-2xl sm:text-5xl font-black text-slate-900 tracking-tight leading-[1.15]">
-                    Inspect Force Vectors & Motion Frame-by-Frame
+                    Inspect Force Vectors &amp; Motion Frame-by-Frame
                 </h2>
                 <p class="text-slate-600 text-sm sm:text-lg leading-relaxed">
                     Dive down to micro-level interactions. Pause, slow down, or analyze instantaneous velocity changes to gain a deep conceptual grasp of mechanics theory.
                 </p>
                 <div class="pt-2">
                     <a href="/theory" class="inline-flex items-center gap-3 px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm transition-all shadow-md group">
-                        Read Measurement Guides 
+                        Read Measurement Guides
                         <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                     </a>
                 </div>
@@ -278,8 +276,8 @@ include 'includes/head.php';
                     <a href="/lab" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Launch Labs &rarr;</a>
                     <a href="/theory" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base transition-all border border-white/30 active:scale-95">View Theory Notes &rarr;</a>
                 <?php else: ?>
-                    <a href="/signup" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Create Free Account &rarr;</a>
-                    <a href="/login" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base transition-all border border-white/30 active:scale-95">Log In to Continue &rarr;</a>
+                    <a href="/login" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white text-indigo-600 hover:bg-slate-50 font-extrabold text-base transition-all shadow-xl active:scale-95">Continue with Google &rarr;</a>
+                    <a href="/about" class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-4 sm:px-10 sm:py-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base transition-all border border-white/30 active:scale-95">About the Project &rarr;</a>
                 <?php endif; ?>
             </div>
         </div>
