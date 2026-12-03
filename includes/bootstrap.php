@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/env.php';
 
 if (defined('BURMALAB_BOOTSTRAPPED')) {
     return;
@@ -9,13 +10,26 @@ define('BURMALAB_BOOTSTRAPPED', true);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
+// Normalize reverse-proxy headers and strip internal container ports (e.g. :10000)
+if (!empty($_SERVER['HTTP_HOST'])) {
+    $_SERVER['HTTP_HOST'] = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']);
+}
+
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    || ((int)($_SERVER['HTTP_X_FORWARDED_PORT'] ?? 0) === 443);
+
+if ($isHttps) {
+    $_SERVER['HTTPS'] = 'on';
+    $_SERVER['SERVER_PORT'] = 443;
+}
+
 $scheme = $isHttps ? 'https' : 'http';
-$host   = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+$host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$envUrl = rtrim((string)(getenv('APP_URL') ?: ''), '/');
 
 if (!defined('BASE_URL')) {
-    define('BASE_URL', $scheme . '://' . $host);
+    define('BASE_URL', $envUrl !== '' ? $envUrl : ($scheme . '://' . $host));
 }
 
 if (session_status() === PHP_SESSION_NONE) {

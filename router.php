@@ -1,4 +1,12 @@
 <?php
+if (!empty($_SERVER['HTTP_HOST'])) {
+    $_SERVER['HTTP_HOST'] = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']);
+}
+if (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+    $_SERVER['HTTPS'] = 'on';
+    $_SERVER['SERVER_PORT'] = 443;
+}
+
 $uri = urldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 $normalized = ltrim($uri, '/');
 
@@ -24,7 +32,6 @@ if ($normalized !== '' && file_exists($requested) && !is_dir($requested)) {
     }
 }
 
-// Direct standalone endpoints (with or without .php extension)
 $directEndpoints = [
     'oauth-login'        => '/oauth-login.php',
     'oauth-login.php'    => '/oauth-login.php',
