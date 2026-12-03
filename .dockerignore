@@ -2,4 +2,7 @@
 .gitignore
 README.md
 docker-compose.yml
+Dockerfile
 .env
+.env.example
+*.sql

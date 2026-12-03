@@ -1,11 +1,8 @@
 <?php
-/**
- * router.php – PHP built-in server front controller
- */
 $uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
 $normalized = ltrim($uri, '/');
 
-// Block sensitive internal files on built-in server
+// Block direct access to internal folders and sensitive files
 if (
     str_starts_with($normalized, 'includes/')
     || in_array(strtolower($normalized), ['burmalab.sql', 'dockerfile', 'docker-compose.yml'], true)
@@ -13,6 +10,12 @@ if (
 ) {
     http_response_code(403);
     exit('Forbidden');
+}
+
+// Prevent PHP built-in server from redirecting /lab -> :10000/lab/
+if ($uri === '/lab') {
+    header('Location: /lab/', true, 301);
+    exit;
 }
 
 $requested = __DIR__ . $uri;
@@ -26,5 +29,5 @@ if ($uri !== '/' && file_exists($requested) && !is_dir($requested)) {
     }
 }
 
-$_GET['url'] = $normalized;
+$_GET['url'] = rtrim($normalized, '/');
 require __DIR__ . '/index.php';

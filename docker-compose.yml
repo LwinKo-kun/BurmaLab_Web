@@ -13,11 +13,11 @@ services:
       DB_NAME: ${DB_NAME:-burmalab}
       DB_USER: ${DB_USER:-burmalab_user}
       DB_PASS: ${DB_PASS:-burmalab_secret}
+      DB_SSL: "false"
     depends_on:
       db:
         condition: service_healthy
     volumes:
-      # Live-sync code edits during local development (remove in production)
       - .:/var/www/html
 
   db:

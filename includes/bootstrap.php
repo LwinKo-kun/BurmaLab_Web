@@ -10,8 +10,13 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (($_SERVER['SERVER_PORT'] ?? null) == 443)
     || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+$scheme = $isHttps ? 'https' : 'http';
+$host   = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+
+if (!defined('BASE_URL')) {
+    define('BASE_URL', $scheme . '://' . $host);
+}
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('BURMALAB_SESSID');
