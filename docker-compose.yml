@@ -14,6 +14,9 @@ services:
       DB_USER: ${DB_USER:-burmalab_user}
       DB_PASS: ${DB_PASS:-burmalab_secret}
       DB_SSL: "false"
+      APP_URL: http://localhost:8080
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on:
       db:
         condition: service_healthy

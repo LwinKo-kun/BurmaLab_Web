@@ -13,6 +13,19 @@ $user_id    = (int)$_SESSION['user_id'];
 $user_stats = get_user_stats($pdo, $user_id);
 $prefs      = user_preferences();
 
+// Fetch current account auth state (local password vs. Google OAuth)
+$userStmt = $pdo->prepare('SELECT username, email, password, oauth_provider FROM users WHERE id = ? LIMIT 1');
+$userStmt->execute([$user_id]);
+$userRow = $userStmt->fetch();
+
+if (!$userRow) {
+    header('Location: /logout');
+    exit();
+}
+
+$isGoogleUser = (($userRow['oauth_provider'] ?? '') === 'google');
+$hasPassword  = !empty($userRow['password']);
+
 $feedback_message = '';
 $feedback_type    = 'success';
 
@@ -22,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'update_profile') {
         $newUsername = trim((string)($_POST['username'] ?? ''));
-        $newEmail    = strtolower(trim((string)($_POST['email'] ?? '')));
+        $newEmail    = $isGoogleUser
+            ? strtolower(trim((string)$userRow['email']))
+            : strtolower(trim((string)($_POST['email'] ?? '')));
 
         if (mb_strlen($newUsername) < 2 || mb_strlen($newUsername) > 80) {
             $feedback_type    = 'error';
@@ -41,8 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd->execute([$newUsername, $newEmail, $user_id]);
                 $_SESSION['username'] = $newUsername;
                 $_SESSION['email']    = $newEmail;
-                $feedback_type    = 'success';
-                $feedback_message = 'Profile credentials updated successfully!';
+                $userRow['username']  = $newUsername;
+                $userRow['email']     = $newEmail;
+                $feedback_type        = 'success';
+                $feedback_message     = $isGoogleUser
+                    ? 'Display name updated successfully!'
+                    : 'Profile credentials updated successfully!';
             }
         }
     } elseif ($action === 'save_preferences') {
@@ -60,11 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newPass     = (string)($_POST['new_password'] ?? '');
         $confirmPass = (string)($_POST['confirm_password'] ?? '');
 
-        $stmt = $pdo->prepare('SELECT password FROM users WHERE id = ? LIMIT 1');
-        $stmt->execute([$user_id]);
-        $row = $stmt->fetch();
-
-        if (!$row || !password_verify($currentPass, (string)$row['password'])) {
+        if ($hasPassword && !password_verify($currentPass, (string)$userRow['password'])) {
             $feedback_type    = 'error';
             $feedback_message = 'Current password is incorrect.';
         } elseif (strlen($newPass) < 8) {
@@ -77,9 +92,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = password_hash($newPass, PASSWORD_DEFAULT);
             $upd  = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
             $upd->execute([$hash, $user_id]);
+            $userRow['password'] = $hash;
+            $hasPassword         = true;
             session_regenerate_id(true);
             $feedback_type    = 'success';
-            $feedback_message = 'Password updated and session refreshed.';
+            $feedback_message = 'Password saved and session refreshed.';
         }
     } elseif ($action === 'reset_progress') {
         $confirm = trim((string)($_POST['confirm_reset'] ?? ''));
@@ -113,11 +130,18 @@ include __DIR__ . '/includes/nav.php';
         </div>
         <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-2xl">
             <div class="w-10 h-10 bg-indigo-600 text-white font-black rounded-xl flex items-center justify-center text-sm shadow-md">
-                <?php echo e(strtoupper(substr((string)($_SESSION['username'] ?? 'U'), 0, 1))); ?>
+                <?php echo e(strtoupper(substr((string)$userRow['username'], 0, 1))); ?>
             </div>
             <div>
-                <p class="text-[11px] text-slate-400 font-mono">#BL-<?php echo e(str_pad((string)$user_id, 5, '0', STR_PAD_LEFT)); ?></p>
-                <p class="text-sm font-bold text-slate-900"><?php echo e($_SESSION['username'] ?? ''); ?></p>
+                <div class="flex items-center gap-1.5">
+                    <p class="text-[11px] text-slate-400 font-mono">#BL-<?php echo e(str_pad((string)$user_id, 5, '0', STR_PAD_LEFT)); ?></p>
+                    <?php if ($isGoogleUser): ?>
+                        <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                            Google Verified
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <p class="text-sm font-bold text-slate-900"><?php echo e((string)$userRow['username']); ?></p>
             </div>
         </div>
     </div>
@@ -214,7 +238,11 @@ include __DIR__ . '/includes/nav.php';
         <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5">
             <div>
                 <h2 class="text-lg font-extrabold text-slate-900">Student Profile</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Update your display name or login email address.</p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    <?php echo $isGoogleUser
+                        ? 'Your email is verified via Google Sign-In. You can update your display name below.'
+                        : 'Update your display name or login email address.'; ?>
+                </p>
             </div>
 
             <form method="POST" class="space-y-4">
@@ -224,15 +252,23 @@ include __DIR__ . '/includes/nav.php';
                 <div>
                     <label for="username" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
                     <input type="text" id="username" name="username" required minlength="2" maxlength="80"
-                           value="<?php echo e($_SESSION['username'] ?? ''); ?>"
+                           value="<?php echo e((string)$userRow['username']); ?>"
                            class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-medium">
                 </div>
 
                 <div>
-                    <label for="email" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Email Address</label>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="email" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Email Address</label>
+                        <?php if ($isGoogleUser): ?>
+                            <span class="text-[11px] font-semibold text-emerald-700">✓ Verified via Google</span>
+                        <?php endif; ?>
+                    </div>
                     <input type="email" id="email" name="email" required
-                           value="<?php echo e($_SESSION['email'] ?? ''); ?>"
-                           class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm font-medium">
+                           <?php echo $isGoogleUser ? 'readonly' : ''; ?>
+                           value="<?php echo e((string)$userRow['email']); ?>"
+                           class="w-full min-h-[44px] rounded-2xl px-4 py-2.5 text-sm font-medium border <?php echo $isGoogleUser
+                               ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
+                               : 'bg-slate-50 border-slate-200 focus:border-indigo-500 focus:bg-white text-slate-800'; ?>">
                 </div>
 
                 <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-900 text-white text-sm font-extrabold hover:bg-indigo-600 transition active:scale-[0.99]">
@@ -245,33 +281,48 @@ include __DIR__ . '/includes/nav.php';
         <section class="bg-white p-6 sm:p-8 rounded-3xl border border-[#CEB5EF]/40 shadow-sm space-y-5">
             <div>
                 <h2 class="text-lg font-extrabold text-slate-900">Password &amp; Security</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Change your password to keep your student account secure.</p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    <?php echo $hasPassword
+                        ? 'Change your password to keep your student account secure.'
+                        : 'Your account signs in with Google. Optionally set a local backup password below.'; ?>
+                </p>
             </div>
+
+            <?php if ($isGoogleUser): ?>
+                <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 flex items-center gap-3 text-xs text-indigo-900 font-medium">
+                    <span class="text-base">🔐</span>
+                    <span>Connected to Google Sign-In (<strong><?php echo e((string)$userRow['email']); ?></strong>)</span>
+                </div>
+            <?php endif; ?>
 
             <form method="POST" class="space-y-4">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="change_password">
 
-                <div>
-                    <label for="current_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Current Password</label>
-                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
-                           class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
-                </div>
+                <?php if ($hasPassword): ?>
+                    <div>
+                        <label for="current_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Current Password</label>
+                        <input type="password" id="current_password" name="current_password" required autocomplete="current-password"
+                               class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
+                    </div>
+                <?php endif; ?>
 
                 <div>
-                    <label for="new_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">New Password (min. 8 characters)</label>
+                    <label for="new_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        <?php echo $hasPassword ? 'New Password (min. 8 characters)' : 'Backup Password (min. 8 characters)'; ?>
+                    </label>
                     <input type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"
                            class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
                 </div>
 
                 <div>
-                    <label for="confirm_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Confirm New Password</label>
+                    <label for="confirm_password" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">Confirm Password</label>
                     <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password"
                            class="w-full min-h-[44px] bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 text-slate-800 text-sm">
                 </div>
 
                 <button type="submit" class="w-full min-h-[46px] py-3 rounded-2xl bg-slate-800 text-white text-sm font-extrabold hover:bg-slate-900 transition">
-                    Change Password
+                    <?php echo $hasPassword ? 'Change Password' : 'Set Backup Password'; ?>
                 </button>
             </form>
         </section>

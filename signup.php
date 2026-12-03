@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/includes/env.php';
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/db.php';
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -88,7 +92,28 @@ include 'includes/head.php';
         </div>
     <?php endif; ?>
 
-    <form method="POST" class="space-y-4 sm:space-y-5 relative z-10" autocomplete="on">
+    <div class="relative z-10">
+        <a href="/oauth-login.php" class="w-full py-3.5 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold rounded-2xl border border-slate-200 shadow-sm hover:border-slate-300 transition-all flex items-center justify-center gap-3 text-sm sm:text-base active:scale-[0.98]">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.275c0-.85-.075-1.675-.215-2.475H12v4.685h6.445c-.28 1.495-1.125 2.765-2.395 3.615v3.005h3.875c2.265-2.085 3.565-5.155 3.565-8.83z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.955-1.075 7.94-2.91l-3.875-3.005c-1.075.72-2.45 1.15-4.065 1.15-3.125 0-5.77-2.11-6.715-4.945H1.28v3.1C3.255 21.31 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.285 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29v-3.1H1.28C.465 8.235 0 10.065 0 12s.465 3.765 1.28 5.39l4.005-3.1z"/>
+                <path fill="#EA4335" d="M12 4.765c1.76 0 3.34.605 4.585 1.795l3.435-3.435C17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l4.005 3.1C6.23 6.875 8.875 4.765 12 4.765z"/>
+            </svg>
+            <span>Continue with Google</span>
+        </a>
+
+        <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center">
+                <div class="w-full border-t border-slate-200"></div>
+            </div>
+            <div class="relative flex justify-center text-[11px] uppercase font-mono tracking-wider">
+                <span class="bg-white px-3 text-slate-400 font-bold">or register with email</span>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" action="/signup" class="space-y-4 sm:space-y-5 relative z-10" autocomplete="on">
         <?php echo csrf_field(); ?>
         <div>
             <label for="username" class="block text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">Username</label>

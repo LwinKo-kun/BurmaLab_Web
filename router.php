@@ -12,12 +12,6 @@ if (
     exit('Forbidden');
 }
 
-// Prevent PHP built-in server from redirecting /lab -> :10000/lab/
-if ($uri === '/lab') {
-    header('Location: /lab/', true, 301);
-    exit;
-}
-
 $requested = __DIR__ . $uri;
 
 // Serve static assets directly
@@ -27,6 +21,11 @@ if ($uri !== '/' && file_exists($requested) && !is_dir($requested)) {
     if (in_array($ext, $staticExts, true)) {
         return false;
     }
+}
+
+if (in_array($uri, ['/oauth-login.php', '/oauth-callback.php', '/api/progress.php'], true)) {
+    require __DIR__ . $uri;
+    exit;
 }
 
 $_GET['url'] = rtrim($normalized, '/');
