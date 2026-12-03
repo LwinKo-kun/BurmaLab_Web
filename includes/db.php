@@ -16,24 +16,43 @@ $options = [
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 
-    // Auto-create tables if missing (paste your exact CREATE TABLE SQL from burmalab.sql here)
+    // 1. Create parent `users` table first (required for foreign keys)
     $pdo->exec("
-        CREATE TABLE IF NOT EXISTS users (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            username VARCHAR(100) NOT NULL,
-            email VARCHAR(191) NOT NULL UNIQUE,
-            password VARCHAR(255) NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        CREATE TABLE IF NOT EXISTS `users` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `username` varchar(100) NOT NULL,
+            `email` varchar(255) NOT NULL,
+            `password` varchar(255) NOT NULL,
+            `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `email` (`email`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
 
-        CREATE TABLE IF NOT EXISTS progress (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            user_id INT NOT NULL,
-            lab_slug VARCHAR(100) NOT NULL,
-            completed TINYINT(1) DEFAULT 1,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY unique_user_lab (user_id, lab_slug)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    // 2. Create `user_progress` table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `user_progress` (
+            `id` int NOT NULL AUTO_INCREMENT,
+            `user_id` int NOT NULL,
+            `item_type` enum('lab','chapter') NOT NULL,
+            `item_identifier` varchar(100) NOT NULL,
+            `completed_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `unique_user_item` (`user_id`, `item_type`, `item_identifier`),
+            CONSTRAINT `user_progress_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 3. Create `user_streaks` table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `user_streaks` (
+            `user_id` int NOT NULL,
+            `current_streak` int DEFAULT '0',
+            `last_login_date` date DEFAULT NULL,
+            `total_xp` int DEFAULT '0',
+            PRIMARY KEY (`user_id`),
+            CONSTRAINT `user_streaks_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 } catch (PDOException $e) {
     error_log('Database error: ' . $e->getMessage());
